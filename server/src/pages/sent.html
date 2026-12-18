@@ -18,17 +18,15 @@
     .batch h2 { font-size: .95rem; margin: 0 0 6px; color: #555; }
     .batch ul { margin: 0; padding-left: 20px; }
     .batch li { margin: 4px 0; }
-    .tag { font-size: .8rem; padding: 1px 8px; border-radius: 10px; margin-left: 6px; }
-    .tag.done { background: #e8f5e9; color: #2e7d32; }
-    .tag.todo { background: #f0f2f0; color: #666; }
+    .tag { font-size: .8rem; padding: 1px 8px; border-radius: 10px; margin-left: 6px; background: #e8f5e9; color: #2e7d32; }
   </style>
 </head>
 <body>
   <main>
     <h1>📦 Sent to server</h1>
     <p class="muted">
-      Every time the website's "Send to server" button is used, the server saves what was sent here.
-      This list is separate from the grocery list. <a href="/">API overview</a>
+      Items the website sends with "Send to server" are taken off its grocery list and kept here,
+      in a separate list. <a href="/">API overview</a>
     </p>
     <button id="get" type="button">Get from server</button>
     <p id="status" class="muted">Click "Get from server" to load the list.</p>
@@ -64,8 +62,8 @@
         box.append(el('h2', `${new Date(batch.sentAt).toLocaleString()} · ${count}`));
         const ul = el('ul');
         for (const item of batch.items) {
-          const li = el('li', item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name);
-          li.append(el('span', item.purchased ? 'purchased' : 'not purchased', `tag ${item.purchased ? 'done' : 'todo'}`));
+          const li = el('li', item.name);
+          li.append(el('span', `×${item.quantity} sent`, 'tag'));
           ul.append(li);
         }
         box.append(ul);

@@ -8,7 +8,7 @@ vi.mock('../../src/services/groceryApi.js');
 const batch = {
   id: 'b1',
   sentAt: '2026-12-18T14:00:00.000Z',
-  items: [{ id: 'm', name: 'Milk', quantity: 1, purchased: true }],
+  items: [{ id: 'm', name: 'Milk', quantity: 2 }],
 };
 
 describe('SentPage', () => {
@@ -31,7 +31,7 @@ describe('SentPage', () => {
 
     expect(api.getSentBatches).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Milk')).toBeInTheDocument();
-    expect(screen.getByText('purchased')).toBeInTheDocument();
+    expect(screen.getByText('×2 sent')).toBeInTheDocument();
     expect(screen.queryByText(/click "get from server"/i)).not.toBeInTheDocument();
   });
 

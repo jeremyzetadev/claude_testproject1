@@ -24,31 +24,21 @@ export function addGrocery({ name, quantity }) {
   });
 }
 
-export function updateGrocery(id, changes) {
-  return request(`${BASE_URL}/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(changes),
-  });
-}
-
-// Sends the stash in one request: updates is [{ id, purchased }, ...].
-// The server saves all of them or none, and returns the updated items.
-export function updateManyGroceries(updates) {
-  return request(BASE_URL, {
-    method: 'PATCH',
-    body: JSON.stringify({ updates }),
-  });
-}
-
-// The server's record of every stash sent: [{ id, sentAt, items: [...] }], newest first.
-export function getSentBatches() {
-  return request('/api/sent');
-}
-
 export function deleteGrocery(id) {
   return request(`${BASE_URL}/${id}`, { method: 'DELETE' });
 }
 
-export function clearPurchased() {
-  return request(`${BASE_URL}?purchased=true`, { method: 'DELETE' });
+// "Send to server": items is [{ id, quantity }]. The server takes those amounts
+// off the grocery list (all or nothing) and returns
+// { batch, updated: [items with some left], removedIds: [ids fully sent] }.
+export function sendItems(items) {
+  return request('/api/sent', {
+    method: 'POST',
+    body: JSON.stringify({ items }),
+  });
+}
+
+// The server's sent list: [{ id, sentAt, items: [{ id, name, quantity }] }], newest first.
+export function getSentBatches() {
+  return request('/api/sent');
 }

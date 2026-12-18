@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import { listSent } from '../controllers/sentController.js';
+import { listSent, sendItems } from '../controllers/sentController.js';
 
 const router = Router();
 
-router.get('/', listSent); // every batch sent with "Send to server", newest first
+router.get('/', listSent); // every batch sent, newest first
+router.post('/', sendItems); // body: { items: [{ id, quantity }] }
 
 export default router;

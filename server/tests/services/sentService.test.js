@@ -1,31 +1,76 @@
 import * as sentService from '../../src/services/sentService.js';
+import * as groceryService from '../../src/services/groceryService.js';
+
+const quantityOf = (id) => groceryService.listGroceries().find((i) => i.id === id)?.quantity;
 
 describe('sentService', () => {
   it('starts with no batches', () => {
     expect(sentService.listBatches()).toEqual([]);
   });
 
-  it('records a copy of the items with an id and time, and lists newest first', () => {
-    const item = { id: 'a', name: 'Milk', quantity: 1, purchased: true, createdAt: 'x' };
-    const first = sentService.recordBatch([item]);
-    const second = sentService.recordBatch([{ ...item, purchased: false }]);
+  it('takes part of an item off the list and records what was sent', () => {
+    const eggs = groceryService.addGrocery({ name: 'Eggs', quantity: 12 });
 
-    expect(first).toMatchObject({
+    const result = sentService.sendItems([{ id: eggs.id, quantity: 5 }]);
+
+    expect(result.removedIds).toEqual([]);
+    expect(result.updated).toEqual([expect.objectContaining({ id: eggs.id, quantity: 7 })]);
+    expect(result.batch).toMatchObject({
       id: expect.any(String),
       sentAt: expect.any(String),
-      items: [{ id: 'a', name: 'Milk', quantity: 1, purchased: true }],
+      items: [{ id: eggs.id, name: 'Eggs', quantity: 5 }],
     });
-    expect(first.items[0]).not.toHaveProperty('createdAt');
-    expect(sentService.listBatches().map((b) => b.id)).toEqual([second.id, first.id]);
+    expect(quantityOf(eggs.id)).toBe(7);
   });
 
-  it('keeps the record unchanged when the original item changes later', () => {
-    const item = { id: 'b', name: 'Eggs', quantity: 12, purchased: true };
-    const batch = sentService.recordBatch([item]);
+  it('removes an item from the list when all of it is sent', () => {
+    const milk = groceryService.addGrocery({ name: 'Milk', quantity: 2 });
 
-    item.purchased = false;
-    item.name = 'Changed';
+    const result = sentService.sendItems([{ id: milk.id, quantity: 2 }]);
 
-    expect(batch.items[0]).toEqual({ id: 'b', name: 'Eggs', quantity: 12, purchased: true });
+    expect(result.removedIds).toEqual([milk.id]);
+    expect(result.updated).toEqual([]);
+    expect(quantityOf(milk.id)).toBeUndefined();
+  });
+
+  it('changes nothing when an id is unknown', () => {
+    const tea = groceryService.addGrocery({ name: 'Tea', quantity: 3 });
+    const before = sentService.listBatches().length;
+
+    expect(
+      sentService.sendItems([
+        { id: tea.id, quantity: 1 },
+        { id: 'nope', quantity: 1 },
+      ])
+    ).toEqual({ missingIds: ['nope'] });
+    expect(quantityOf(tea.id)).toBe(3);
+    expect(sentService.listBatches()).toHaveLength(before);
+  });
+
+  it('changes nothing when more is asked for than the list has', () => {
+    const jam = groceryService.addGrocery({ name: 'Jam', quantity: 1 });
+    const rice = groceryService.addGrocery({ name: 'Rice', quantity: 2 });
+    const before = sentService.listBatches().length;
+
+    expect(
+      sentService.sendItems([
+        { id: jam.id, quantity: 1 },
+        { id: rice.id, quantity: 3 },
+      ])
+    ).toEqual({ tooMuch: [{ id: rice.id, name: 'Rice', available: 2, requested: 3 }] });
+    expect(quantityOf(jam.id)).toBe(1);
+    expect(quantityOf(rice.id)).toBe(2);
+    expect(sentService.listBatches()).toHaveLength(before);
+  });
+
+  it('lists batches newest first, unchanged by later edits to the list', () => {
+    const a = groceryService.addGrocery({ name: 'Apples', quantity: 4 });
+    const first = sentService.sendItems([{ id: a.id, quantity: 1 }]).batch;
+    const second = sentService.sendItems([{ id: a.id, quantity: 1 }]).batch;
+    groceryService.updateGrocery(a.id, { name: 'Renamed' });
+
+    const ids = sentService.listBatches().map((b) => b.id);
+    expect(ids.indexOf(second.id)).toBeLessThan(ids.indexOf(first.id));
+    expect(first.items).toEqual([{ id: a.id, name: 'Apples', quantity: 1 }]);
   });
 });

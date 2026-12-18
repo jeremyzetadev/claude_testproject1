@@ -6,23 +6,23 @@ function setup(props = {}) {
   const user = userEvent.setup();
   const onSend = vi.fn();
   const onDiscard = vi.fn();
-  render(<StashBar count={2} sending={false} onSend={onSend} onDiscard={onDiscard} {...props} />);
+  render(<StashBar count={2} units={7} sending={false} onSend={onSend} onDiscard={onDiscard} {...props} />);
   return { user, onSend, onDiscard };
 }
 
 describe('StashBar', () => {
-  it('renders nothing when the stash is empty', () => {
-    setup({ count: 0 });
+  it('renders nothing when nothing is picked', () => {
+    setup({ count: 0, units: 0 });
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('shows how many changes are waiting, with singular and plural', () => {
-    const { unmount } = render(<StashBar count={1} sending={false} onSend={vi.fn()} onDiscard={vi.fn()} />);
-    expect(screen.getByText('1 change not sent yet')).toBeInTheDocument();
+  it('shows how many items are picked and how many will be sent', () => {
+    const { unmount } = render(<StashBar count={1} units={3} sending={false} onSend={vi.fn()} onDiscard={vi.fn()} />);
+    expect(screen.getByText('1 item picked · 3 to send')).toBeInTheDocument();
     unmount();
-    setup({ count: 3 });
-    expect(screen.getByText('3 changes not sent yet')).toBeInTheDocument();
+    setup();
+    expect(screen.getByText('2 items picked · 7 to send')).toBeInTheDocument();
   });
 
   it('calls onSend and onDiscard from their buttons', async () => {

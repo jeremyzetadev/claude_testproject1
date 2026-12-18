@@ -7,16 +7,15 @@ vi.mock('../../src/utils/sound.js', () => ({ playClickSound: vi.fn() }));
 
 const baseItem = { id: 'a1', name: 'Eggs', quantity: 12, purchased: false };
 
-function setup(item = baseItem) {
+function setup(props = {}) {
   const user = userEvent.setup();
-  const onToggle = vi.fn();
-  const onDelete = vi.fn();
+  const handlers = { onToggle: vi.fn(), onChangeSendQuantity: vi.fn(), onDelete: vi.fn() };
   render(
     <ul>
-      <GroceryItem item={item} onToggle={onToggle} onDelete={onDelete} />
+      <GroceryItem item={baseItem} {...handlers} {...props} />
     </ul>
   );
-  return { user, onToggle, onDelete };
+  return { user, ...handlers };
 }
 
 describe('GroceryItem', () => {
@@ -24,32 +23,59 @@ describe('GroceryItem', () => {
     playClickSound.mockClear();
   });
 
-  it('renders the name, quantity and an unchecked checkbox', () => {
+  it('renders the name, quantity and an unticked checkbox when not picked', () => {
     setup();
     expect(screen.getByText('Eggs')).toBeInTheDocument();
     expect(screen.getByText('×12')).toBeInTheDocument();
     expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.queryByRole('button', { name: /send (more|fewer)/i })).not.toBeInTheDocument();
   });
 
   it('hides the quantity when it is 1', () => {
-    setup({ ...baseItem, quantity: 1 });
+    setup({ item: { ...baseItem, quantity: 1 } });
     expect(screen.queryByText('×1')).not.toBeInTheDocument();
   });
 
-  it('plays the "check" sound and calls onToggle when an unpurchased item is clicked', async () => {
+  it('plays the "pick" sound and calls onToggle when an unpicked item is clicked', async () => {
     const { user, onToggle } = setup();
     await user.click(screen.getByText('Eggs'));
     expect(playClickSound).toHaveBeenCalledWith(true);
     expect(onToggle).toHaveBeenCalledWith(baseItem);
   });
 
-  it('plays the "uncheck" sound when a purchased item is clicked', async () => {
-    const purchased = { ...baseItem, purchased: true };
-    const { user, onToggle } = setup(purchased);
+  it('plays the "unpick" sound when a picked item is clicked', async () => {
+    const { user, onToggle } = setup({ selected: true, sendQuantity: 12 });
     expect(screen.getByRole('checkbox')).toBeChecked();
     await user.click(screen.getByRole('checkbox'));
     expect(playClickSound).toHaveBeenCalledWith(false);
-    expect(onToggle).toHaveBeenCalledWith(purchased);
+    expect(onToggle).toHaveBeenCalledWith(baseItem);
+  });
+
+  it('shows the − / + stepper with the amount to send when picked', async () => {
+    const { user, onChangeSendQuantity } = setup({ selected: true, sendQuantity: 5 });
+    expect(screen.getByText('send 5 of 12')).toBeInTheDocument();
+    expect(screen.queryByText('×12')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Send fewer Eggs' }));
+    expect(onChangeSendQuantity).toHaveBeenLastCalledWith('a1', 4);
+    await user.click(screen.getByRole('button', { name: 'Send more Eggs' }));
+    expect(onChangeSendQuantity).toHaveBeenLastCalledWith('a1', 6);
+    expect(playClickSound).not.toHaveBeenCalled();
+  });
+
+  it('disables − at 1 and + at the full quantity', () => {
+    const { unmount } = render(
+      <ul>
+        <GroceryItem item={baseItem} selected sendQuantity={1} onToggle={vi.fn()} onChangeSendQuantity={vi.fn()} onDelete={vi.fn()} />
+      </ul>
+    );
+    expect(screen.getByRole('button', { name: 'Send fewer Eggs' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send more Eggs' })).toBeEnabled();
+    unmount();
+
+    setup({ selected: true, sendQuantity: 12 });
+    expect(screen.getByRole('button', { name: 'Send fewer Eggs' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Send more Eggs' })).toBeDisabled();
   });
 
   it('calls onDelete with the id without playing the sound', async () => {
@@ -58,17 +84,5 @@ describe('GroceryItem', () => {
     expect(onDelete).toHaveBeenCalledWith('a1');
     expect(onToggle).not.toHaveBeenCalled();
     expect(playClickSound).not.toHaveBeenCalled();
-  });
-
-  it('shows "not sent" only when the change is pending', () => {
-    const { unmount } = render(
-      <ul>
-        <GroceryItem item={baseItem} pending onToggle={vi.fn()} onDelete={vi.fn()} />
-      </ul>
-    );
-    expect(screen.getByText('not sent')).toBeInTheDocument();
-    unmount();
-    setup();
-    expect(screen.queryByText('not sent')).not.toBeInTheDocument();
   });
 });

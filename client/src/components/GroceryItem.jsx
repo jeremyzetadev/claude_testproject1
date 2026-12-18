@@ -1,24 +1,53 @@
 import { playClickSound } from '../utils/sound.js';
 
-// `pending` means this item's checkbox change is in the stash and not sent to the server yet.
-export default function GroceryItem({ item, pending = false, onToggle, onDelete }) {
+// One row of the list. Ticking the checkbox picks the item to send to the
+// server; a picked item shows − / + buttons to choose how many to send
+// (from 1 up to the quantity on the list).
+export default function GroceryItem({
+  item,
+  selected = false,
+  sendQuantity = item.quantity,
+  onToggle,
+  onChangeSendQuantity,
+  onDelete,
+}) {
   function handleToggle() {
-    playClickSound(!item.purchased); // higher note when checking, lower when unchecking
+    playClickSound(!selected); // higher note when picking, lower when unpicking
     onToggle(item);
   }
 
-  const classes = ['grocery-item', item.purchased && 'purchased', pending && 'pending']
-    .filter(Boolean)
-    .join(' ');
-
   return (
-    <li className={classes}>
+    <li className={`grocery-item${selected ? ' selected' : ''}`}>
       <label className="item-label">
-        <input type="checkbox" checked={item.purchased} onChange={handleToggle} />
+        <input type="checkbox" checked={selected} onChange={handleToggle} />
         <span className="item-name">{item.name}</span>
       </label>
-      {pending && <span className="item-pending">not sent</span>}
-      {item.quantity > 1 && <span className="item-qty">×{item.quantity}</span>}
+      {selected && (
+        <span className="send-stepper">
+          <button
+            type="button"
+            className="btn-step"
+            onClick={() => onChangeSendQuantity(item.id, sendQuantity - 1)}
+            disabled={sendQuantity <= 1}
+            aria-label={`Send fewer ${item.name}`}
+          >
+            −
+          </button>
+          <span className="send-count">
+            send {sendQuantity} of {item.quantity}
+          </span>
+          <button
+            type="button"
+            className="btn-step"
+            onClick={() => onChangeSendQuantity(item.id, sendQuantity + 1)}
+            disabled={sendQuantity >= item.quantity}
+            aria-label={`Send more ${item.name}`}
+          >
+            +
+          </button>
+        </span>
+      )}
+      {!selected && item.quantity > 1 && <span className="item-qty">×{item.quantity}</span>}
       <button
         type="button"
         className="btn-delete"

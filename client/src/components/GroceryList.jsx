@@ -1,7 +1,13 @@
 import GroceryItem from './GroceryItem.jsx';
 
-// pendingIds: ids of items whose checkbox change is in the stash (not sent yet).
-export default function GroceryList({ items, pendingIds = new Set(), onToggle, onDelete }) {
+// selection: { [id]: quantity to send } for the items picked to send.
+export default function GroceryList({
+  items,
+  selection = {},
+  onToggle,
+  onChangeSendQuantity,
+  onDelete,
+}) {
   if (items.length === 0) {
     return <p className="empty">Your list is empty — add something above</p>;
   }
@@ -12,8 +18,10 @@ export default function GroceryList({ items, pendingIds = new Set(), onToggle, o
         <GroceryItem
           key={item.id}
           item={item}
-          pending={pendingIds.has(item.id)}
+          selected={item.id in selection}
+          sendQuantity={selection[item.id]}
           onToggle={onToggle}
+          onChangeSendQuantity={onChangeSendQuantity}
           onDelete={onDelete}
         />
       ))}

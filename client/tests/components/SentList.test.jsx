@@ -6,14 +6,14 @@ const batches = [
     id: 'b2',
     sentAt: '2026-12-18T15:00:00.000Z',
     items: [
-      { id: 'e', name: 'Eggs', quantity: 12, purchased: true },
-      { id: 'm', name: 'Milk', quantity: 1, purchased: false },
+      { id: 'e', name: 'Eggs', quantity: 5 },
+      { id: 'm', name: 'Milk', quantity: 1 },
     ],
   },
   {
     id: 'b1',
     sentAt: '2026-12-18T14:00:00.000Z',
-    items: [{ id: 'm', name: 'Milk', quantity: 1, purchased: true }],
+    items: [{ id: 'm', name: 'Milk', quantity: 1 }],
   },
 ];
 
@@ -31,14 +31,13 @@ describe('SentList', () => {
     expect(within(sections[1]).getByRole('heading')).toHaveTextContent('1 item');
   });
 
-  it('lists each item with its quantity and purchased state', () => {
+  it('lists each item with how many were sent', () => {
     render(<SentList batches={batches} />);
     const [newest] = screen.getAllByRole('region');
     const [eggs, milk] = within(newest).getAllByRole('listitem');
     expect(eggs).toHaveTextContent('Eggs');
-    expect(eggs).toHaveTextContent('×12');
-    expect(within(eggs).getByText('purchased')).toBeInTheDocument();
-    expect(milk).not.toHaveTextContent('×1');
-    expect(within(milk).getByText('not purchased')).toBeInTheDocument();
+    expect(within(eggs).getByText('×5 sent')).toBeInTheDocument();
+    expect(within(milk).getByText('×1 sent')).toBeInTheDocument();
   });
+
 });

@@ -6,10 +6,10 @@ import StashBar from '../components/StashBar.jsx';
 import * as api from '../services/groceryApi.js';
 
 export default function GroceryListPage() {
-  // `items` is what the server has saved. `stash` holds checkbox changes made on
-  // this page that aren't sent yet: { [id]: purchased }.
+  // `items` is the grocery list as the server has it. `selection` holds the
+  // items picked to send and how many of each: { [id]: quantity }.
   const [items, setItems] = useState([]);
-  const [stash, setStash] = useState({});
+  const [selection, setSelection] = useState({});
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -31,8 +31,8 @@ export default function GroceryListPage() {
     }
   }
 
-  function withoutIds(prevStash, keepId) {
-    return Object.fromEntries(Object.entries(prevStash).filter(([id]) => keepId(id)));
+  function withoutIds(prev, drop) {
+    return Object.fromEntries(Object.entries(prev).filter(([id]) => !drop.has(id)));
   }
 
   const handleAdd = (item) =>
@@ -41,61 +41,53 @@ export default function GroceryListPage() {
       setItems((prev) => [...prev, created]);
     });
 
-  // Ticking a checkbox only changes the stash. Ticking it back to what the
-  // server has removes it from the stash again.
-  const handleToggle = (shown) => {
-    const saved = items.find((i) => i.id === shown.id);
-    const wanted = !shown.purchased;
-    setStash((prev) => {
-      const next = withoutIds(prev, (id) => id !== shown.id);
-      if (saved && wanted !== saved.purchased) next[shown.id] = wanted;
-      return next;
-    });
+  // Ticking picks the item with its whole quantity; unticking unpicks it.
+  const handleToggle = (item) => {
+    setSelection((prev) =>
+      item.id in prev ? withoutIds(prev, new Set([item.id])) : { ...prev, [item.id]: item.quantity }
+    );
   };
 
-  const handleSendStash = () =>
+  // − / + on a picked item, kept between 1 and the quantity on the list.
+  const handleChangeSendQuantity = (id, quantity) => {
+    const item = items.find((i) => i.id === id);
+    if (!item) return;
+    const clamped = Math.min(Math.max(quantity, 1), item.quantity);
+    setSelection((prev) => (id in prev ? { ...prev, [id]: clamped } : prev));
+  };
+
+  // Sends the picked amounts. The server takes them off the list and returns
+  // what's left, so the list here shrinks to match.
+  const handleSend = () =>
     run(async () => {
       setSending(true);
       try {
-        const updates = Object.entries(stash).map(([id, purchased]) => ({ id, purchased }));
-        const updated = await api.updateManyGroceries(updates);
+        const sent = Object.entries(selection).map(([id, quantity]) => ({ id, quantity }));
+        const { updated, removedIds } = await api.sendItems(sent);
+        const removed = new Set(removedIds);
         const byId = new Map(updated.map((i) => [i.id, i]));
-        setItems((prev) => prev.map((i) => byId.get(i.id) ?? i));
-        // Keep only stash entries that still differ from what the server saved
-        // (e.g. a box ticked again while the request was on its way).
-        setStash((prev) =>
-          withoutIds(prev, (id) => !byId.has(id) || prev[id] !== byId.get(id).purchased)
-        );
+        setItems((prev) => prev.filter((i) => !removed.has(i.id)).map((i) => byId.get(i.id) ?? i));
+        setSelection((prev) => withoutIds(prev, new Set(sent.map((s) => s.id))));
       } finally {
         setSending(false);
       }
     });
 
-  const handleDiscardStash = () => {
+  const handleDiscard = () => {
     setError('');
-    setStash({});
+    setSelection({});
   };
 
   const handleDelete = (id) =>
     run(async () => {
       await api.deleteGrocery(id);
       setItems((prev) => prev.filter((i) => i.id !== id));
-      setStash((prev) => withoutIds(prev, (stashedId) => stashedId !== id));
+      setSelection((prev) => withoutIds(prev, new Set([id])));
     });
 
-  const handleClearPurchased = () =>
-    run(async () => {
-      await api.clearPurchased();
-      const removedIds = new Set(items.filter((i) => i.purchased).map((i) => i.id));
-      setItems((prev) => prev.filter((i) => !i.purchased));
-      setStash((prev) => withoutIds(prev, (id) => !removedIds.has(id)));
-    });
-
-  // What the page shows: the saved items with the stashed changes applied.
-  // Items stay in the order they were added; ticking one doesn't move it.
-  const shownItems = items.map((i) => (i.id in stash ? { ...i, purchased: stash[i.id] } : i));
-  const pendingIds = new Set(Object.keys(stash));
-  const savedPurchasedCount = items.filter((i) => i.purchased).length;
+  const pickedCount = Object.keys(selection).length;
+  const pickedUnits = Object.values(selection).reduce((sum, q) => sum + q, 0);
+  const totalUnits = items.reduce((sum, i) => sum + i.quantity, 0);
 
   return (
     <section className="card">
@@ -106,25 +98,21 @@ export default function GroceryListPage() {
         <p className="empty">Loading…</p>
       ) : (
         <GroceryList
-          items={shownItems}
-          pendingIds={pendingIds}
+          items={items}
+          selection={selection}
           onToggle={handleToggle}
+          onChangeSendQuantity={handleChangeSendQuantity}
           onDelete={handleDelete}
         />
       )}
       <StashBar
-        count={pendingIds.size}
+        count={pickedCount}
+        units={pickedUnits}
         sending={sending}
-        onSend={handleSendStash}
-        onDiscard={handleDiscardStash}
+        onSend={handleSend}
+        onDiscard={handleDiscard}
       />
-      {items.length > 0 && (
-        <ListSummary
-          total={items.length}
-          purchased={savedPurchasedCount}
-          onClearPurchased={handleClearPurchased}
-        />
-      )}
+      {items.length > 0 && <ListSummary total={items.length} units={totalUnits} />}
     </section>
   );
 }

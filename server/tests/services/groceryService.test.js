@@ -1,5 +1,4 @@
 import * as groceryService from '../../src/services/groceryService.js';
-import * as sentService from '../../src/services/sentService.js';
 
 // The service works on the shared in-memory model, so each test uses items it creates.
 describe('groceryService', () => {
@@ -37,41 +36,5 @@ describe('groceryService', () => {
     const ids = groceryService.listGroceries().map((i) => i.id);
     expect(ids).not.toContain(bought.id);
     expect(ids).toContain(kept.id);
-  });
-
-  it('updates many items at once, or changes nothing when an id is unknown', () => {
-    const a = groceryService.addGrocery({ name: 'Plums', quantity: 1 });
-    const b = groceryService.addGrocery({ name: 'Grapes', quantity: 1 });
-
-    const { items } = groceryService.updateManyGroceries([
-      { id: a.id, changes: { purchased: true } },
-      { id: b.id, changes: { quantity: 2 } },
-    ]);
-    expect(items).toEqual([
-      expect.objectContaining({ id: a.id, purchased: true }),
-      expect.objectContaining({ id: b.id, quantity: 2 }),
-    ]);
-
-    expect(
-      groceryService.updateManyGroceries([
-        { id: b.id, changes: { purchased: true } },
-        { id: 'nope', changes: { purchased: true } },
-      ])
-    ).toEqual({ missingIds: ['nope'] });
-    expect(groceryService.listGroceries().find((i) => i.id === b.id).purchased).toBe(false);
-  });
-
-  it('records a successful batch in the sent list, and nothing for a rejected one', () => {
-    const a = groceryService.addGrocery({ name: 'Honey', quantity: 1 });
-    const before = sentService.listBatches().length;
-
-    groceryService.updateManyGroceries([{ id: a.id, changes: { purchased: true } }]);
-    expect(sentService.listBatches()).toHaveLength(before + 1);
-    expect(sentService.listBatches()[0].items).toEqual([
-      { id: a.id, name: 'Honey', quantity: 1, purchased: true },
-    ]);
-
-    groceryService.updateManyGroceries([{ id: 'nope', changes: { purchased: true } }]);
-    expect(sentService.listBatches()).toHaveLength(before + 1);
   });
 });

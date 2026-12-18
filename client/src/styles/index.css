@@ -161,11 +161,6 @@ a {
   font-size: 0.9rem;
 }
 
-.grocery-item.purchased .item-name,
-.grocery-item.purchased .item-qty {
-  color: #aaa;
-  text-decoration: line-through;
-}
 
 .btn-delete {
   border: none;
@@ -192,15 +187,43 @@ a {
   font-size: 0.9rem;
 }
 
-/* Stash: checkbox changes not sent to the server yet */
-.grocery-item.pending {
+/* Picked to send: the row, its − / + stepper, and the bar under the list */
+.grocery-item.selected {
   background: var(--pending-bg);
 }
 
-.item-pending {
+.send-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--pending);
-  font-size: 0.8rem;
-  font-style: italic;
+  font-size: 0.85rem;
+}
+
+.btn-step {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #f0d9a8;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--pending);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.btn-step:hover:not(:disabled) {
+  background: #fff1cc;
+}
+
+.btn-step:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.send-count {
+  min-width: 82px;
+  text-align: center;
 }
 
 .stash-bar {
@@ -265,14 +288,9 @@ a {
   margin-left: 8px;
   padding: 1px 8px;
   border-radius: 10px;
-  background: #f0f2f0;
-  color: #666;
-  font-size: 0.8rem;
-}
-
-.sent-tag.done {
   background: #e8f5e9;
   color: var(--green);
+  font-size: 0.8rem;
 }
 
 /* Summary */

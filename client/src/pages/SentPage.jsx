@@ -25,8 +25,8 @@ export default function SentPage() {
     <section className="card">
       <h1 className="card-title">Sent to server</h1>
       <p className="muted">
-        Every "Send to server" from the list page is stored on the server, separately from the
-        grocery list.
+        Items sent with "Send to server" leave your grocery list and are kept on the server, in
+        this separate list.
       </p>
       <button type="button" className="btn-primary" onClick={handleGet} disabled={loading}>
         {loading ? 'Getting…' : 'Get from server'}

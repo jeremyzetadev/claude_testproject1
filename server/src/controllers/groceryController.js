@@ -1,10 +1,6 @@
 // HTTP layer: reads the request, validates it, calls the service and picks the status code.
 import * as groceryService from '../services/groceryService.js';
-import {
-  validateNewGrocery,
-  validateGroceryChanges,
-  validateBatchUpdate,
-} from '../validators/groceryValidator.js';
+import { validateNewGrocery, validateGroceryChanges } from '../validators/groceryValidator.js';
 
 export function listGroceries(req, res) {
   res.json(groceryService.listGroceries());
@@ -24,16 +20,6 @@ export function updateGrocery(req, res) {
   const item = groceryService.updateGrocery(req.params.id, value);
   if (!item) return res.status(404).json({ error: 'Item not found' });
   res.json(item);
-}
-
-// Saves the client's stash of changes in one request. All or nothing.
-export function updateManyGroceries(req, res) {
-  const { error, value } = validateBatchUpdate(req.body);
-  if (error) return res.status(400).json({ error });
-
-  const { items, missingIds } = groceryService.updateManyGroceries(value);
-  if (missingIds) return res.status(404).json({ error: 'Item not found', missingIds });
-  res.json(items);
 }
 
 export function deleteGrocery(req, res) {

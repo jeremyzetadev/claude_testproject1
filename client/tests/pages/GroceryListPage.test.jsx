@@ -8,11 +8,10 @@ vi.mock('../../src/utils/sound.js', () => ({ playClickSound: vi.fn() }));
 
 const milk = { id: 'm', name: 'Milk', quantity: 1, purchased: false, createdAt: '' };
 const eggs = { id: 'e', name: 'Eggs', quantity: 12, purchased: false, createdAt: '' };
-const bread = { id: 'b', name: 'Bread', quantity: 2, purchased: true, createdAt: '' };
+const bread = { id: 'b', name: 'Bread', quantity: 2, purchased: false, createdAt: '' };
 
-function row(name) {
-  return screen.getByText(name).closest('li');
-}
+const row = (name) => screen.getByText(name).closest('li');
+const names = () => screen.getAllByRole('listitem').map((li) => li.querySelector('.item-name').textContent);
 
 async function setup() {
   const user = userEvent.setup();
@@ -30,8 +29,8 @@ describe('GroceryListPage', () => {
   it('loads the list from the server', async () => {
     await setup();
     expect(api.getGroceries).toHaveBeenCalledTimes(1);
-    expect(screen.getAllByRole('listitem')).toHaveLength(3);
-    expect(screen.getByText('1 of 3 purchased')).toBeInTheDocument();
+    expect(names()).toEqual(['Milk', 'Eggs', 'Bread']);
+    expect(screen.getByText('3 items on your list · 15 in total')).toBeInTheDocument();
   });
 
   it('shows an error when the list cannot load', async () => {
@@ -40,93 +39,86 @@ describe('GroceryListPage', () => {
     expect(await screen.findByText(/could not load your list/i)).toBeInTheDocument();
   });
 
-  it('puts ticks in the stash instead of sending them right away', async () => {
+  it('ticking picks an item with its whole quantity, without calling the server or moving it', async () => {
     const { user } = await setup();
 
-    await user.click(within(row('Milk')).getByRole('checkbox'));
+    await user.click(within(row('Eggs')).getByRole('checkbox'));
+
+    expect(api.sendItems).not.toHaveBeenCalled();
+    expect(within(row('Eggs')).getByText('send 12 of 12')).toBeInTheDocument();
+    expect(screen.getByText('1 item picked · 12 to send')).toBeInTheDocument();
+    expect(names()).toEqual(['Milk', 'Eggs', 'Bread']);
+  });
+
+  it('− / + change the amount to send, between 1 and the quantity on the list', async () => {
+    const { user } = await setup();
     await user.click(within(row('Bread')).getByRole('checkbox'));
 
-    expect(api.updateGrocery).not.toHaveBeenCalled();
-    expect(api.updateManyGroceries).not.toHaveBeenCalled();
-    expect(within(row('Milk')).getByRole('checkbox')).toBeChecked();
-    expect(within(row('Bread')).getByRole('checkbox')).not.toBeChecked();
-    expect(within(row('Milk')).getByText('not sent')).toBeInTheDocument();
-    expect(screen.getByText('2 changes not sent yet')).toBeInTheDocument();
-    // The summary counts what the server has saved, not the stash.
-    expect(screen.getByText('1 of 3 purchased')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Send fewer Bread' }));
+    expect(within(row('Bread')).getByText('send 1 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send fewer Bread' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Send more Bread' }));
+    expect(within(row('Bread')).getByText('send 2 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send more Bread' })).toBeDisabled();
   });
 
-  it('keeps items in the order they were added when ticked or sent', async () => {
+  it('unticking unpicks the item', async () => {
     const { user } = await setup();
-    const names = () => screen.getAllByRole('listitem').map((li) => li.querySelector('.item-name').textContent);
-    expect(names()).toEqual(['Milk', 'Eggs', 'Bread']);
-
-    await user.click(within(row('Milk')).getByRole('checkbox'));
-    expect(names()).toEqual(['Milk', 'Eggs', 'Bread']);
-
-    api.updateManyGroceries.mockResolvedValue([{ ...milk, purchased: true }]);
-    await user.click(screen.getByRole('button', { name: 'Send to server' }));
-    await screen.findByText('2 of 3 purchased');
-    expect(names()).toEqual(['Milk', 'Eggs', 'Bread']);
-  });
-
-  it('ticking a box back removes it from the stash', async () => {
-    const { user } = await setup();
-
     await user.click(within(row('Milk')).getByRole('checkbox'));
     await user.click(within(row('Milk')).getByRole('checkbox'));
-
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(screen.queryByText('not sent')).not.toBeInTheDocument();
   });
 
-  it('sends the whole stash in one request and shows what the server saved', async () => {
+  it('sends the picked amounts and shrinks the list to what the server has left', async () => {
     const { user } = await setup();
-    api.updateManyGroceries.mockResolvedValue([
-      { ...milk, purchased: true },
-      { ...bread, purchased: false },
-    ]);
+    api.sendItems.mockResolvedValue({
+      batch: { id: 'x', sentAt: '', items: [] },
+      updated: [{ ...eggs, quantity: 7 }],
+      removedIds: ['m'],
+    });
 
     await user.click(within(row('Milk')).getByRole('checkbox'));
-    await user.click(within(row('Bread')).getByRole('checkbox'));
+    await user.click(within(row('Eggs')).getByRole('checkbox'));
+    for (let i = 0; i < 7; i++) await user.click(screen.getByRole('button', { name: 'Send fewer Eggs' }));
+    expect(screen.getByText('2 items picked · 6 to send')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Send to server' }));
 
-    expect(api.updateManyGroceries).toHaveBeenCalledTimes(1);
-    expect(api.updateManyGroceries).toHaveBeenCalledWith([
-      { id: 'm', purchased: true },
-      { id: 'b', purchased: false },
+    expect(api.sendItems).toHaveBeenCalledWith([
+      { id: 'm', quantity: 1 },
+      { id: 'e', quantity: 5 },
     ]);
-    expect(await screen.findByText('1 of 3 purchased')).toBeInTheDocument();
+    expect(await screen.findByText('2 items on your list · 9 in total')).toBeInTheDocument();
+    expect(names()).toEqual(['Eggs', 'Bread']);
+    expect(within(row('Eggs')).getByText('×7')).toBeInTheDocument();
+    expect(within(row('Eggs')).getByRole('checkbox')).not.toBeChecked();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(screen.queryByText('not sent')).not.toBeInTheDocument();
-    expect(within(row('Milk')).getByRole('checkbox')).toBeChecked();
-    expect(within(row('Bread')).getByRole('checkbox')).not.toBeChecked();
   });
 
-  it('keeps the stash and shows the server error when sending fails', async () => {
+  it('keeps the list and the picks, and shows the server error, when sending fails', async () => {
     const { user } = await setup();
-    api.updateManyGroceries.mockRejectedValue(new Error('Item not found'));
+    api.sendItems.mockRejectedValue(new Error("Can't send 12 Eggs: only 10 on the list"));
 
-    await user.click(within(row('Milk')).getByRole('checkbox'));
+    await user.click(within(row('Eggs')).getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Send to server' }));
 
-    expect(await screen.findByText('Item not found')).toBeInTheDocument();
-    expect(screen.getByText('1 change not sent yet')).toBeInTheDocument();
+    expect(await screen.findByText("Can't send 12 Eggs: only 10 on the list")).toBeInTheDocument();
+    expect(names()).toEqual(['Milk', 'Eggs', 'Bread']);
+    expect(screen.getByText('1 item picked · 12 to send')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Send to server' })).toBeEnabled();
   });
 
-  it('discard throws the stash away without calling the server', async () => {
+  it('discard unpicks everything without calling the server', async () => {
     const { user } = await setup();
-
     await user.click(within(row('Milk')).getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Discard' }));
 
-    expect(api.updateManyGroceries).not.toHaveBeenCalled();
+    expect(api.sendItems).not.toHaveBeenCalled();
     expect(within(row('Milk')).getByRole('checkbox')).not.toBeChecked();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('deleting a stashed item also drops it from the stash', async () => {
+  it('deleting a picked item also unpicks it', async () => {
     const { user } = await setup();
     api.deleteGrocery.mockResolvedValue(null);
 
@@ -134,7 +126,7 @@ describe('GroceryListPage', () => {
     await user.click(screen.getByRole('button', { name: 'Delete Milk' }));
 
     expect(api.deleteGrocery).toHaveBeenCalledWith('m');
-    expect(await screen.findByText('1 of 2 purchased')).toBeInTheDocument();
+    expect(await screen.findByText('2 items on your list · 14 in total')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
