@@ -42,3 +42,36 @@ export function validateGroceryChanges(body) {
 
   return { value: changes };
 }
+
+export const MAX_BATCH_UPDATES = 100;
+
+// Body of PATCH /api/groceries: { updates: [{ id, name?, quantity?, purchased? }, ...] }
+// Returns { value: [{ id, changes }] } with each entry's changes cleaned.
+export function validateBatchUpdate(body) {
+  const updates = body?.updates;
+  if (!Array.isArray(updates) || updates.length === 0) {
+    return { error: 'Updates must be a non-empty list' };
+  }
+  if (updates.length > MAX_BATCH_UPDATES) {
+    return { error: `Send at most ${MAX_BATCH_UPDATES} updates at once` };
+  }
+
+  const seen = new Set();
+  const value = [];
+  for (const update of updates) {
+    const id = update?.id;
+    if (typeof id !== 'string' || !id) return { error: 'Each update needs an id' };
+    if (seen.has(id)) return { error: 'Each item can only appear once' };
+    seen.add(id);
+
+    const { id: _id, ...fields } = update;
+    const { error, value: changes } = validateGroceryChanges(fields);
+    if (error) return { error };
+    if (Object.keys(changes).length === 0) {
+      return { error: 'Each update needs a name, quantity or purchased value' };
+    }
+    value.push({ id, changes });
+  }
+
+  return { value };
+}

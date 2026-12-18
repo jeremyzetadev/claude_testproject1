@@ -36,7 +36,7 @@ The client needs the server running to load data: without it, `/api` requests re
 - `models/groceryModel.js` is an in-memory array seeded with Milk, Eggs and Bread. Data resets on every restart. Swapping it for a database should only touch this file.
 - `pages/` holds static HTML that Express serves itself (`/` describes the API, `404.html`). It is unrelated to the React app.
 - `middleware/notFound.js` returns JSON 404s for `/api/*` and the HTML 404 page for anything else. `errorHandler.js` turns malformed JSON bodies into a 400.
-- A grocery item is `{ id, name, quantity, purchased, createdAt }`. `DELETE /api/groceries` only works with `?purchased=true` (clear purchased items).
+- A grocery item is `{ id, name, quantity, purchased, createdAt }`. `DELETE /api/groceries` only works with `?purchased=true` (clear purchased items). `PATCH /api/groceries` with `{ updates: [{ id, purchased?, name?, quantity? }] }` updates up to 100 items in one request, all or nothing: any unknown id gives 404 `{ error, missingIds }` and changes nothing.
 
 **Client (`client/src/`)**:
 - `routes/AppRoutes.jsx` is the single place where routes are defined (`/`, `/about`, `*`). A new page needs a route there and usually a `NavLink` in `components/Navbar.jsx`.

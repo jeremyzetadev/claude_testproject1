@@ -15,6 +15,15 @@ export function updateGrocery(id, changes) {
   return Grocery.update(id, changes);
 }
 
+// Applies several updates as one unit: if any id is unknown, nothing changes.
+// Returns { items } (the updated items, in the order given) or { missingIds }.
+export function updateManyGroceries(updates) {
+  const missingIds = updates.map((u) => u.id).filter((id) => !Grocery.findById(id));
+  if (missingIds.length > 0) return { missingIds };
+
+  return { items: updates.map(({ id, changes }) => Grocery.update(id, changes)) };
+}
+
 // Returns true when an item was removed.
 export function deleteGrocery(id) {
   return Grocery.remove(id);

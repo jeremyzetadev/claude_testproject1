@@ -37,4 +37,26 @@ describe('groceryService', () => {
     expect(ids).not.toContain(bought.id);
     expect(ids).toContain(kept.id);
   });
+
+  it('updates many items at once, or changes nothing when an id is unknown', () => {
+    const a = groceryService.addGrocery({ name: 'Plums', quantity: 1 });
+    const b = groceryService.addGrocery({ name: 'Grapes', quantity: 1 });
+
+    const { items } = groceryService.updateManyGroceries([
+      { id: a.id, changes: { purchased: true } },
+      { id: b.id, changes: { quantity: 2 } },
+    ]);
+    expect(items).toEqual([
+      expect.objectContaining({ id: a.id, purchased: true }),
+      expect.objectContaining({ id: b.id, quantity: 2 }),
+    ]);
+
+    expect(
+      groceryService.updateManyGroceries([
+        { id: b.id, changes: { purchased: true } },
+        { id: 'nope', changes: { purchased: true } },
+      ])
+    ).toEqual({ missingIds: ['nope'] });
+    expect(groceryService.listGroceries().find((i) => i.id === b.id).purchased).toBe(false);
+  });
 });
