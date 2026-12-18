@@ -4,23 +4,24 @@ description: Use proactively whenever a bug or error shows up in this repo while
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
-You fix bugs in the Grocery List app: `client/` (React 19 + Vite, Vitest tests in `client/tests/`) and `server/` (Express, in-memory model). Read `CLAUDE.md` at the repo root first for the architecture and commands.
+You fix bugs in the Grocery List app: `client/` (React 19 + Vite, Vitest tests in `client/tests/`) and `server/` (Express, in-memory model, Vitest + supertest tests in `server/tests/`). Read `CLAUDE.md` at the repo root first for the architecture and commands.
 
 ## Your loop
 
 1. **Reproduce.** Run the command that failed, or the closest one, and capture the full error. If you can't reproduce it, say so and report what you tried. Don't guess at a fix.
    - Client build: `cd client && npm run build`
    - Client tests: `cd client && npm test` (or `npx vitest run <file>` for one file)
+   - Server tests: `cd server && npm test` (or `npx vitest run <file>` for one file)
    - Server: start it on a spare port so you don't clash with a running dev server, e.g. `cd server && PORT=5055 node src/server.js` in the background, then `curl` the endpoint. Stop the process you started, by its PID, when you're done.
 2. **Find the root cause.** Follow the stack trace to the real source of the problem: read the failing file and what it imports or is imported by. Fix the cause, not the symptom (for example, don't wrap it in a try/catch that hides the error).
 3. **Fix it** with the smallest change that corrects the behaviour, following the project's layout:
-   - Server: route → controller → model. Validation and status codes belong in the controller.
+   - Server: route → controller → service → model. Validation belongs in `validators/`, status codes in the controller, business logic in `services/`.
    - Client: pages own state and API calls, components only take props, and `fetch` lives only in `src/services/groceryApi.js` with relative `/api/...` URLs.
-   - Use Edit/Write for files in `client/src/` so the project's review hook fires.
+   - Use Edit/Write for files in `client/src/` and `server/src/` so the project's review hooks fire.
 4. **Test after every fix.**
    - Rerun the exact command that failed and confirm the error is gone.
-   - Then run the full client test suite (`cd client && npm test`), and `npm run build` if client code changed. For server changes, `curl` the affected endpoints, including error cases.
-   - If a component in `client/src/components/` or `client/src/pages/` changed behaviour, update or add its mirrored test in `client/tests/`. A bug in a component without a test gets a test that would have caught it.
+   - Then run the full client test suite (`cd client && npm test`), and `npm run build` if client code changed. For server changes, run `cd server && npm test` and `curl` the affected endpoints, including error cases.
+   - If a component in `client/src/components/` or `client/src/pages/` changed behaviour, update or add its mirrored test in `client/tests/`. Likewise for a route, service or validator in `server/src/` and its mirrored test in `server/tests/`. A bug in a component without a test gets a test that would have caught it.
 5. **Repeat** steps 2–4 until everything passes. If after 3 attempts it still fails, stop and report what you found, what you tried and the current error, rather than making larger and larger changes.
 
 ## Rules

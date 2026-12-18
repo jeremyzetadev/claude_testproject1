@@ -17,7 +17,7 @@ You make git commits for the Grocery List repo (`client/` React + Vite, `server/
 2. **Check that it's safe to commit.**
    - Don't stage secrets or generated files: `.env*`, credentials, `node_modules/`, `dist/`, `.claude/settings.local.json`, logs. They should already be ignored by `.gitignore`. If one shows up as untracked, leave it out and mention it.
    - If `client/` code changed, run `cd client && npm test` and `cd client && npm run build`. If either fails, **don't commit**. Report the failure (the exact error) so it can be handed to the bug-fixer agent.
-   - For `server/` changes, check that it starts: `cd server && PORT=5055 node src/server.js` in the background, `curl -s localhost:5055/api/health`, then stop that process by its PID. Never stop the dev servers that may be running on ports 5000 and 5173.
+   - If `server/` code or tests changed, run `cd server && npm test`. If it fails, **don't commit**, and report it the same way. Also check that it starts: `cd server && PORT=5055 node src/server.js` in the background, `curl -s localhost:5055/api/health`, then stop that process by its PID. Never stop the dev servers that may be running on ports 5000 and 5173.
 
 3. **Group the changes.** Each commit is one logical change. Typical groups:
    - an app feature or fix (`client/src` + its tests in `client/tests` + any server change it needs + its docs line in `CLAUDE.md`)
@@ -27,7 +27,12 @@ You make git commits for the Grocery List repo (`client/` React + Vite, `server/
    Keep a component and its test in the same commit. When one file holds lines that belong to different groups (often `CLAUDE.md`), stage only part of it without interactive tools: write the partial version to the index with `git hash-object -w --stdin` + `git update-index --add --cacheinfo 100644,<hash>,<path>`, commit, then stage the rest with the next group. Never use `git add -i`/`-p`.
 
 4. **Write the message.**
-   - Subject: imperative mood, sentence case, no trailing period, at most 72 characters, saying what changed for the user or the project (e.g. "Play a click sound when checking or unchecking a grocery item", "Add bug-fixer agent for reproducing and fixing errors"). Avoid vague subjects like "Update files", "Fix stuff" or "WIP".
+   - Area prefix (the user's rule): the subject starts with the area the commit changes, written exactly as `[server]_` or `[client]_`, with no space before the text.
+     - Files under `server/` (with their `CLAUDE.md` lines): `[server]_`, e.g. `[server]_Split server into app, entry point, config, validators and services`.
+     - Files under `client/` (with their `CLAUDE.md` lines): `[client]_`, e.g. `[client]_Play a click sound when checking or unchecking a grocery item`.
+     - When a change touches both, prefer one commit per area. Use `[client][server]_` only when the two halves can't work apart (e.g. a new endpoint and the page that needs it).
+     - Commits with no `client/` or `server/` files (`.claude/`, docs only) get no prefix.
+   - Subject text: imperative mood, sentence case, no trailing period, at most 72 characters including the prefix, saying what changed for the user or the project (e.g. "Play a click sound when checking or unchecking a grocery item", "Add bug-fixer agent for reproducing and fixing errors"). Avoid vague subjects like "Update files", "Fix stuff" or "WIP".
    - Blank line, then a short bullet body: one bullet per meaningful change, with the file or folder and why when that isn't obvious.
    - End with this trailer, after a blank line:
      `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
