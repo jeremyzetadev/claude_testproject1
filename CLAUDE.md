@@ -12,6 +12,8 @@ Grocery list website with two separate npm projects: `client/` (React 19 + Vite,
 # server (port 5000, or PORT)
 cd server && npm run dev        # nodemon, restarts on change
 cd server && npm start          # plain node
+cd server && npm test           # all server tests once (Vitest + supertest)
+cd server && npx vitest run tests/routes/groceryRoutes.test.js   # one test file
 
 # client (port 5173; proxies /api to http://localhost:5000)
 cd client && npm run dev
@@ -21,7 +23,7 @@ cd client && npx vitest run tests/components/AddItemForm.test.jsx   # one test f
 cd client && npm run test:watch
 ```
 
-The client needs the server running to load data: without it, `/api` requests return 502 and the page shows a "Could not load your list" error. The server has no tests and no linter is set up.
+The client needs the server running to load data: without it, `/api` requests return 502 and the page shows a "Could not load your list" error. No linter is set up.
 
 ## Architecture
 
@@ -47,6 +49,7 @@ The client needs the server running to load data: without it, `/api` requests re
 ## Tests and Claude Code automation
 
 - Client tests live in `client/tests/`, **mirroring** `client/src/` (`src/components/X.jsx` → `tests/components/X.test.jsx`). Never put tests inside `src/`. Vitest runs with jsdom and `globals: true`. `tests/setup.js` loads jest-dom and cleans up after each test. Only `tests/**/*.test.{js,jsx}` is collected.
+- Server tests live in `server/tests/`, also **mirroring** `server/src/`, for every file in `routes/`, `services/` and `validators/` (`src/routes/X.js` → `tests/routes/X.test.js`); `routes/index.js` is skipped. Route tests use supertest on `app` from `src/app.js`, so no port is opened; controllers, middleware and the model are covered through them. Vitest runs in the `node` environment with `globals: true` (`server/vitest.config.js`). The in-memory model is shared within a test file, so each test creates its own items. nodemon only watches `src/`, so editing tests doesn't restart the dev server.
 - Project skills in `.claude/skills/`:
   - `client-component-test`: creates the mirrored test for every new component or page.
   - `client-code-review`: after any change to `client/src/`, checks that it builds and the tests pass, reviews the logic, and fixes it only if it's broken.
