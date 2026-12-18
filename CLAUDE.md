@@ -38,6 +38,7 @@ The client needs the server running to load data: without it, `/api` requests re
 - `pages/` own state and API calls. `GroceryListPage.jsx` holds the list state and all handlers, and sorts unpurchased items before purchased ones for display.
 - `components/` are presentational: they get data and callbacks through props and never call the API.
 - `services/groceryApi.js` is the only place that calls `fetch`. Always use relative `/api/...` URLs (the Vite proxy handles them), never `http://localhost:5000`. Its `request()` helper throws the server's `error` message on failure.
+- `utils/sound.js` makes the click sound for checking or unchecking an item with the Web Audio API (no audio files). It does nothing when `AudioContext` is missing, as in jsdom, and tests mock it.
 - All styling is plain CSS in `styles/index.css` (CSS variables at the top, no CSS framework).
 
 ## Tests and Claude Code automation
