@@ -1,3 +1,5 @@
+// Builds and exports the Express app: middleware, routes and error handling.
+// It doesn't listen on a port; server.js does that.
 import express from 'express';
 import cors from 'cors';
 import path from 'node:path';
@@ -8,7 +10,6 @@ import errorHandler from './middleware/errorHandler.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pagesDir = path.join(__dirname, 'pages');
-const PORT = process.env.PORT || 5000;
 
 const app = express();
 
@@ -24,6 +25,4 @@ app.get('/', (req, res) => {
 app.use(notFound(pagesDir));
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`Grocery List server running on http://localhost:${PORT}`);
-});
+export default app;

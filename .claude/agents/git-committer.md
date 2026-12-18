@@ -17,7 +17,7 @@ You make git commits for the Grocery List repo (`client/` React + Vite, `server/
 2. **Check that it's safe to commit.**
    - Don't stage secrets or generated files: `.env*`, credentials, `node_modules/`, `dist/`, `.claude/settings.local.json`, logs. They should already be ignored by `.gitignore`. If one shows up as untracked, leave it out and mention it.
    - If `client/` code changed, run `cd client && npm test` and `cd client && npm run build`. If either fails, **don't commit**. Report the failure (the exact error) so it can be handed to the bug-fixer agent.
-   - For `server/` changes, check that it starts: `cd server && PORT=5055 node src/index.js` in the background, `curl -s localhost:5055/api/health`, then stop that process by its PID. Never stop the dev servers that may be running on ports 5000 and 5173.
+   - For `server/` changes, check that it starts: `cd server && PORT=5055 node src/server.js` in the background, `curl -s localhost:5055/api/health`, then stop that process by its PID. Never stop the dev servers that may be running on ports 5000 and 5173.
 
 3. **Group the changes.** Each commit is one logical change. Typical groups:
    - an app feature or fix (`client/src` + its tests in `client/tests` + any server change it needs + its docs line in `CLAUDE.md`)

@@ -25,9 +25,12 @@ The client needs the server running to load data: without it, `/api` requests re
 
 ## Architecture
 
-**Server (`server/src/`)** follows a strict route → controller → model flow:
+**Server (`server/src/`)** follows a strict route → controller → service → model flow:
+- `server.js` is the entry point and only calls `app.listen`. `app.js` builds and exports the Express app (middleware, routes, error handling) without opening a port. `config/index.js` reads environment settings (`PORT`).
 - `routes/` maps URLs to controller functions only. `routes/index.js` mounts every router under `/api`.
-- `controllers/` holds all validation (blank name, quantity a whole number ≥ 1, `purchased` a boolean) and chooses the status codes (400/404/201/204).
+- `controllers/` handle HTTP only: they run a validator, call a service and choose the status codes (400/404/201/204).
+- `validators/` check request bodies (blank name, quantity a whole number ≥ 1, `purchased` a boolean) and return `{ error }` or `{ value }` with the cleaned data.
+- `services/` hold the business logic with no `req`/`res`, and are the only layer that calls the model.
 - `models/groceryModel.js` is an in-memory array seeded with Milk, Eggs and Bread. Data resets on every restart. Swapping it for a database should only touch this file.
 - `pages/` holds static HTML that Express serves itself (`/` describes the API, `404.html`). It is unrelated to the React app.
 - `middleware/notFound.js` returns JSON 404s for `/api/*` and the HTML 404 page for anything else. `errorHandler.js` turns malformed JSON bodies into a 400.

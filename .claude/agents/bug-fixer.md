@@ -11,7 +11,7 @@ You fix bugs in the Grocery List app: `client/` (React 19 + Vite, Vitest tests i
 1. **Reproduce.** Run the command that failed, or the closest one, and capture the full error. If you can't reproduce it, say so and report what you tried. Don't guess at a fix.
    - Client build: `cd client && npm run build`
    - Client tests: `cd client && npm test` (or `npx vitest run <file>` for one file)
-   - Server: start it on a spare port so you don't clash with a running dev server, e.g. `cd server && PORT=5055 node src/index.js` in the background, then `curl` the endpoint. Stop the process you started, by its PID, when you're done.
+   - Server: start it on a spare port so you don't clash with a running dev server, e.g. `cd server && PORT=5055 node src/server.js` in the background, then `curl` the endpoint. Stop the process you started, by its PID, when you're done.
 2. **Find the root cause.** Follow the stack trace to the real source of the problem: read the failing file and what it imports or is imported by. Fix the cause, not the symptom (for example, don't wrap it in a try/catch that hides the error).
 3. **Fix it** with the smallest change that corrects the behaviour, following the project's layout:
    - Server: route → controller → model. Validation and status codes belong in the controller.
