@@ -17,7 +17,7 @@ Take the component's path relative to `client/src/`, keep the folders, and chang
 
 Create any missing folders under `client/tests/`. If the component is renamed or moved, rename or move its test the same way. If it is deleted, delete the test too.
 
-Only `.jsx` component files get a test. `main.jsx`, `routes/`, `services/` and `styles/` are not components, so skip them unless asked.
+Only `.jsx` files in `components/` and `pages/` (and their subfolders) get a test. `App.jsx` (layout only), `main.jsx`, `routes/`, `services/` and `styles/` are skipped unless asked. This matches what the PostToolUse hook in `.claude/hooks/client-src-review.mjs` flags.
 
 ## Steps
 

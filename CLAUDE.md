@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Grocery list website with two separate npm projects: `client/` (React 19 + Vite, JavaScript, React Router) and `server/` (Node.js + Express, ES modules). There's no root `package.json`, so run every command from inside `client/` or `server/`. Work happens on the `claudegitmain` branch.
+
+## Commands
+
+```bash
+# server (port 5000, or PORT)
+cd server && npm run dev        # nodemon, restarts on change
+cd server && npm start          # plain node
+
+# client (port 5173; proxies /api to http://localhost:5000)
+cd client && npm run dev
+cd client && npm run build
+cd client && npm test                                          # all tests once (Vitest)
+cd client && npx vitest run tests/components/AddItemForm.test.jsx   # one test file
+cd client && npm run test:watch
+```
+
+The client needs the server running to load data: without it, `/api` requests return 502 and the page shows a "Could not load your list" error. The server has no tests and no linter is set up.
+
+## Architecture
+
+**Server (`server/src/`)** follows a strict route → controller → model flow:
+- `routes/` maps URLs to controller functions only. `routes/index.js` mounts every router under `/api`.
+- `controllers/` holds all validation (blank name, quantity a whole number ≥ 1, `purchased` a boolean) and chooses the status codes (400/404/201/204).
+- `models/groceryModel.js` is an in-memory array seeded with Milk, Eggs and Bread. Data resets on every restart. Swapping it for a database should only touch this file.
+- `pages/` holds static HTML that Express serves itself (`/` describes the API, `404.html`). It is unrelated to the React app.
+- `middleware/notFound.js` returns JSON 404s for `/api/*` and the HTML 404 page for anything else. `errorHandler.js` turns malformed JSON bodies into a 400.
+- A grocery item is `{ id, name, quantity, purchased, createdAt }`. `DELETE /api/groceries` only works with `?purchased=true` (clear purchased items).
+
+**Client (`client/src/`)**:
+- `routes/AppRoutes.jsx` is the single place where routes are defined (`/`, `/about`, `*`). A new page needs a route there and usually a `NavLink` in `components/Navbar.jsx`.
+- `pages/` own state and API calls. `GroceryListPage.jsx` holds the list state and all handlers, and sorts unpurchased items before purchased ones for display.
+- `components/` are presentational: they get data and callbacks through props and never call the API.
+- `services/groceryApi.js` is the only place that calls `fetch`. Always use relative `/api/...` URLs (the Vite proxy handles them), never `http://localhost:5000`. Its `request()` helper throws the server's `error` message on failure.
+- All styling is plain CSS in `styles/index.css` (CSS variables at the top, no CSS framework).
+
+## Tests and Claude Code automation
+
+- Client tests live in `client/tests/`, **mirroring** `client/src/` (`src/components/X.jsx` → `tests/components/X.test.jsx`). Never put tests inside `src/`. Vitest runs with jsdom and `globals: true`. `tests/setup.js` loads jest-dom and cleans up after each test. Only `tests/**/*.test.{js,jsx}` is collected.
+- Project skills in `.claude/skills/`:
+  - `client-component-test`: creates the mirrored test for every new component or page.
+  - `client-code-review`: after any change to `client/src/`, checks that it builds and the tests pass, reviews the logic, and fixes it only if it's broken.
+- Project agent `.claude/agents/bug-fixer.md`: hand it any error or failing test (with the exact error text and command). It reproduces the error, fixes the root cause, and reruns the failing command plus `npm test` until they pass.
+- `.claude/settings.json` registers a PostToolUse hook (`.claude/hooks/client-src-review.mjs`) that runs after Write/Edit on `client/src/**`. It reminds Claude to run those skills, and to add a test when a component or page has none. It doesn't fire for files written by Bash, so use Write/Edit for `client/src/` files.

@@ -31,7 +31,8 @@ Look for real bugs, not style:
 - **React:** hooks are called only at the top level of components; `useEffect` dependencies are right and there are no fetch loops; lists have stable `key`s (the item `id`, not the index); state updates that depend on previous state use the updater form; state isn't mutated directly.
 - **Data flow:** props match what the parent passes (names and types); callbacks are called with the arguments the parent expects; pages own state and API calls, and components only receive props.
 - **API calls:** go through `src/services/groceryApi.js`, use `/api/...` paths (never `http://localhost:5000`), and match the server's routes and request bodies; errors are caught and shown to the user.
-- **Routing:** new pages are registered in `src/routes/AppRoutes.jsx`; links use `Link`/`NavLink`, not `<a href>`, for in-app navigation.
+- **Routing:** new pages are registered in `src/routes/AppRoutes.jsx` (above the `*` catch-all) and usually get a `NavLink` in `src/components/Navbar.jsx`; links use `Link`/`NavLink`, not `<a href>`, for in-app navigation. The `/` link needs `end` so it isn't always active.
+- **Server contract:** request bodies match what `server/src/controllers/groceryController.js` validates (`name` non-blank, `quantity` a whole number ≥ 1, `purchased` a boolean), and items are `{ id, name, quantity, purchased, createdAt }`.
 - **Edge cases:** empty lists, loading and error states, blank or whitespace-only input, and numbers parsed from inputs (strings vs numbers).
 - **Styling:** new class names exist in `src/styles/index.css`.
 
