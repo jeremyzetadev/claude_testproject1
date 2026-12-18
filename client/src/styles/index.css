@@ -256,6 +256,36 @@ a {
   cursor: not-allowed;
 }
 
+/* Status page */
+.status-list {
+  margin: 0 0 16px;
+}
+
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.status-row dt {
+  color: var(--muted);
+}
+
+.status-row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.status-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+
 /* Messages */
 .notice {
   padding: 8px 12px;

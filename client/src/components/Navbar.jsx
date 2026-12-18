@@ -9,6 +9,7 @@ export default function Navbar() {
           List
         </NavLink>
         <NavLink to="/sent">Sent</NavLink>
+        <NavLink to="/status">Status</NavLink>
         <NavLink to="/about">About</NavLink>
       </div>
     </nav>

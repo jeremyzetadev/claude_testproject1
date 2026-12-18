@@ -38,6 +38,12 @@ export function sendItems(items) {
   });
 }
 
+// Server status: { status, time, startedAt, uptimeSeconds, nodeVersion, memoryMb,
+// lists: { groceries: { items, quantity }, server: { items, quantity }, sends } }.
+export function getHealth() {
+  return request('/api/health');
+}
+
 // The server list, what the server holds now: [{ id, name, quantity }].
 export function getStored() {
   return request('/api/stored');

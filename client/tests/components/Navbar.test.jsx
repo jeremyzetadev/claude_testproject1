@@ -11,10 +11,11 @@ function renderAt(path) {
 }
 
 describe('Navbar', () => {
-  it('links to the list, sent and about pages', () => {
+  it('links to the list, sent, status and about pages', () => {
     renderAt('/');
     expect(screen.getByRole('link', { name: 'List' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: 'Sent' })).toHaveAttribute('href', '/sent');
+    expect(screen.getByRole('link', { name: 'Status' })).toHaveAttribute('href', '/status');
     expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
   });
 
