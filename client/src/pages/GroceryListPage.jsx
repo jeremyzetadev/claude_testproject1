@@ -92,9 +92,8 @@ export default function GroceryListPage() {
     });
 
   // What the page shows: the saved items with the stashed changes applied.
+  // Items stay in the order they were added; ticking one doesn't move it.
   const shownItems = items.map((i) => (i.id in stash ? { ...i, purchased: stash[i.id] } : i));
-  // Unpurchased first, then purchased; each group keeps its original order.
-  const sortedItems = [...shownItems].sort((a, b) => Number(a.purchased) - Number(b.purchased));
   const pendingIds = new Set(Object.keys(stash));
   const savedPurchasedCount = items.filter((i) => i.purchased).length;
 
@@ -107,7 +106,7 @@ export default function GroceryListPage() {
         <p className="empty">Loading…</p>
       ) : (
         <GroceryList
-          items={sortedItems}
+          items={shownItems}
           pendingIds={pendingIds}
           onToggle={handleToggle}
           onDelete={handleDelete}

@@ -56,6 +56,20 @@ describe('GroceryListPage', () => {
     expect(screen.getByText('1 of 3 purchased')).toBeInTheDocument();
   });
 
+  it('keeps items in the order they were added when ticked or sent', async () => {
+    const { user } = await setup();
+    const names = () => screen.getAllByRole('listitem').map((li) => li.querySelector('.item-name').textContent);
+    expect(names()).toEqual(['Milk', 'Eggs', 'Bread']);
+
+    await user.click(within(row('Milk')).getByRole('checkbox'));
+    expect(names()).toEqual(['Milk', 'Eggs', 'Bread']);
+
+    api.updateManyGroceries.mockResolvedValue([{ ...milk, purchased: true }]);
+    await user.click(screen.getByRole('button', { name: 'Send to server' }));
+    await screen.findByText('2 of 3 purchased');
+    expect(names()).toEqual(['Milk', 'Eggs', 'Bread']);
+  });
+
   it('ticking a box back removes it from the stash', async () => {
     const { user } = await setup();
 
