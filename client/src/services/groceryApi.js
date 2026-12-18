@@ -40,6 +40,11 @@ export function updateManyGroceries(updates) {
   });
 }
 
+// The server's record of every stash sent: [{ id, sentAt, items: [...] }], newest first.
+export function getSentBatches() {
+  return request('/api/sent');
+}
+
 export function deleteGrocery(id) {
   return request(`${BASE_URL}/${id}`, { method: 'DELETE' });
 }
