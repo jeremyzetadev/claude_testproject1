@@ -22,6 +22,11 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(pagesDir, 'home.html'));
 });
 
+// The sent list, viewed on the server itself (its data comes from GET /api/sent).
+app.get('/sent', (req, res) => {
+  res.sendFile(path.join(pagesDir, 'sent.html'));
+});
+
 app.use(notFound(pagesDir));
 app.use(errorHandler);
 

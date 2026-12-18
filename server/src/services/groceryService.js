@@ -1,6 +1,7 @@
 // Business logic for the grocery list. Knows nothing about HTTP (no req/res),
 // and is the only layer that talks to the model.
 import * as Grocery from '../models/groceryModel.js';
+import { recordBatch } from './sentService.js';
 
 export function listGroceries() {
   return Grocery.findAll();
@@ -16,12 +17,15 @@ export function updateGrocery(id, changes) {
 }
 
 // Applies several updates as one unit: if any id is unknown, nothing changes.
+// A successful batch is also recorded in the sent list.
 // Returns { items } (the updated items, in the order given) or { missingIds }.
 export function updateManyGroceries(updates) {
   const missingIds = updates.map((u) => u.id).filter((id) => !Grocery.findById(id));
   if (missingIds.length > 0) return { missingIds };
 
-  return { items: updates.map(({ id, changes }) => Grocery.update(id, changes)) };
+  const items = updates.map(({ id, changes }) => Grocery.update(id, changes));
+  recordBatch(items);
+  return { items };
 }
 
 // Returns true when an item was removed.

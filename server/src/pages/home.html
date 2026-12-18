@@ -24,7 +24,10 @@
       <li><code>PATCH /api/groceries/:id</code> with <code>{ "name", "quantity", "purchased" }</code></li>
       <li><code>DELETE /api/groceries/:id</code></li>
       <li><code>DELETE /api/groceries?purchased=true</code></li>
+      <li><code>PATCH /api/groceries</code> with <code>{ "updates": [{ "id", "purchased" }] }</code> (the website's "Send to server")</li>
+      <li><code>GET /api/sent</code>: every batch sent that way, newest first</li>
     </ul>
+    <p>See what the website has sent: <a href="/sent">Sent to server</a></p>
   </main>
 </body>
 </html>

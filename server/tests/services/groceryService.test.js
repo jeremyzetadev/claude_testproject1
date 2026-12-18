@@ -1,4 +1,5 @@
 import * as groceryService from '../../src/services/groceryService.js';
+import * as sentService from '../../src/services/sentService.js';
 
 // The service works on the shared in-memory model, so each test uses items it creates.
 describe('groceryService', () => {
@@ -58,5 +59,19 @@ describe('groceryService', () => {
       ])
     ).toEqual({ missingIds: ['nope'] });
     expect(groceryService.listGroceries().find((i) => i.id === b.id).purchased).toBe(false);
+  });
+
+  it('records a successful batch in the sent list, and nothing for a rejected one', () => {
+    const a = groceryService.addGrocery({ name: 'Honey', quantity: 1 });
+    const before = sentService.listBatches().length;
+
+    groceryService.updateManyGroceries([{ id: a.id, changes: { purchased: true } }]);
+    expect(sentService.listBatches()).toHaveLength(before + 1);
+    expect(sentService.listBatches()[0].items).toEqual([
+      { id: a.id, name: 'Honey', quantity: 1, purchased: true },
+    ]);
+
+    groceryService.updateManyGroceries([{ id: 'nope', changes: { purchased: true } }]);
+    expect(sentService.listBatches()).toHaveLength(before + 1);
   });
 });

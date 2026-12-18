@@ -33,10 +33,10 @@ The client needs the server running to load data: without it, `/api` requests re
 - `controllers/` handle HTTP only: they run a validator, call a service and choose the status codes (400/404/201/204).
 - `validators/` check request bodies (blank name, quantity a whole number ≥ 1, `purchased` a boolean) and return `{ error }` or `{ value }` with the cleaned data.
 - `services/` hold the business logic with no `req`/`res`, and are the only layer that calls the model.
-- `models/groceryModel.js` is an in-memory array seeded with Milk, Eggs and Bread. Data resets on every restart. Swapping it for a database should only touch this file.
-- `pages/` holds static HTML that Express serves itself (`/` describes the API, `404.html`). It is unrelated to the React app.
+- `models/groceryModel.js` is an in-memory array seeded with Milk, Eggs and Bread. Data resets on every restart. `models/sentModel.js` is a second in-memory array, the "sent list": every successful `PATCH /api/groceries` (the client's "Send to server") is recorded there by `groceryService.updateManyGroceries` as `{ id, sentAt, items }`, a copy of the items as sent. Swapping either for a database should only touch `models/`.
+- `pages/` holds static HTML that Express serves itself (`/` describes the API, `/sent` shows the sent list with a "Get from server" button that calls `GET /api/sent`, `404.html`). It is unrelated to the React app.
 - `middleware/notFound.js` returns JSON 404s for `/api/*` and the HTML 404 page for anything else. `errorHandler.js` turns malformed JSON bodies into a 400.
-- A grocery item is `{ id, name, quantity, purchased, createdAt }`. `DELETE /api/groceries` only works with `?purchased=true` (clear purchased items). `PATCH /api/groceries` with `{ updates: [{ id, purchased?, name?, quantity? }] }` updates up to 100 items in one request, all or nothing: any unknown id gives 404 `{ error, missingIds }` and changes nothing.
+- A grocery item is `{ id, name, quantity, purchased, createdAt }`. `DELETE /api/groceries` only works with `?purchased=true` (clear purchased items). `PATCH /api/groceries` with `{ updates: [{ id, purchased?, name?, quantity? }] }` updates up to 100 items in one request, all or nothing: any unknown id gives 404 `{ error, missingIds }` and changes nothing. `GET /api/sent` returns the sent list, newest first.
 
 **Client (`client/src/`)**:
 - `routes/AppRoutes.jsx` is the single place where routes are defined (`/`, `/about`, `*`). A new page needs a route there and usually a `NavLink` in `components/Navbar.jsx`.
