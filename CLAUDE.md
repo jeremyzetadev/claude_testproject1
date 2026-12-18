@@ -40,7 +40,7 @@ The client needs the server running to load data: without it, `/api` requests re
 
 **Client (`client/src/`)**:
 - `routes/AppRoutes.jsx` is the single place where routes are defined (`/`, `/about`, `*`). A new page needs a route there and usually a `NavLink` in `components/Navbar.jsx`.
-- `pages/` own state and API calls. `GroceryListPage.jsx` holds the list state and all handlers, and sorts unpurchased items before purchased ones for display.
+- `pages/` own state and API calls. `GroceryListPage.jsx` holds the list state and all handlers, and sorts unpurchased items before purchased ones for display. Ticking a checkbox doesn't call the server: it goes into a `stash` (`{ [id]: purchased }`), and those items are marked "not sent". `StashBar` then sends the whole stash with one `PATCH /api/groceries` ("Send to server") or throws it away ("Discard"). `items` always holds what the server saved, so the "x of y purchased" summary and "Clear purchased" use saved values. Adding and deleting still go to the server straight away.
 - `components/` are presentational: they get data and callbacks through props and never call the API.
 - `services/groceryApi.js` is the only place that calls `fetch`. Always use relative `/api/...` URLs (the Vite proxy handles them), never `http://localhost:5000`. Its `request()` helper throws the server's `error` message on failure.
 - `utils/sound.js` makes the click sound for checking or unchecking an item with the Web Audio API (no audio files). It does nothing when `AudioContext` is missing, as in jsdom, and tests mock it.

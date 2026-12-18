@@ -31,6 +31,15 @@ export function updateGrocery(id, changes) {
   });
 }
 
+// Sends the stash in one request: updates is [{ id, purchased }, ...].
+// The server saves all of them or none, and returns the updated items.
+export function updateManyGroceries(updates) {
+  return request(BASE_URL, {
+    method: 'PATCH',
+    body: JSON.stringify({ updates }),
+  });
+}
+
 export function deleteGrocery(id) {
   return request(`${BASE_URL}/${id}`, { method: 'DELETE' });
 }

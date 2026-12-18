@@ -59,4 +59,16 @@ describe('GroceryItem', () => {
     expect(onToggle).not.toHaveBeenCalled();
     expect(playClickSound).not.toHaveBeenCalled();
   });
+
+  it('shows "not sent" only when the change is pending', () => {
+    const { unmount } = render(
+      <ul>
+        <GroceryItem item={baseItem} pending onToggle={vi.fn()} onDelete={vi.fn()} />
+      </ul>
+    );
+    expect(screen.getByText('not sent')).toBeInTheDocument();
+    unmount();
+    setup();
+    expect(screen.queryByText('not sent')).not.toBeInTheDocument();
+  });
 });
