@@ -48,4 +48,5 @@ The client needs the server running to load data: without it, `/api` requests re
   - `client-component-test`: creates the mirrored test for every new component or page.
   - `client-code-review`: after any change to `client/src/`, checks that it builds and the tests pass, reviews the logic, and fixes it only if it's broken.
 - Project agent `.claude/agents/bug-fixer.md`: hand it any error or failing test (with the exact error text and command). It reproduces the error, fixes the root cause, and reruns the failing command plus `npm test` until they pass.
+- Project agent `.claude/agents/git-committer.md`: after every major change is finished and verified, hand it a one-line summary. It runs the tests and build, splits unrelated changes into separate commits, and commits on `claudegitmain` with descriptive messages. It never pushes.
 - `.claude/settings.json` registers a PostToolUse hook (`.claude/hooks/client-src-review.mjs`) that runs after Write/Edit on `client/src/**`. It reminds Claude to run those skills, and to add a test when a component or page has none. It doesn't fire for files written by Bash, so use Write/Edit for `client/src/` files.
