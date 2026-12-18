@@ -38,7 +38,17 @@ export function sendItems(items) {
   });
 }
 
-// The server's sent list: [{ id, sentAt, items: [{ id, name, quantity }] }], newest first.
-export function getSentBatches() {
-  return request('/api/sent');
+// The server list, what the server holds now: [{ id, name, quantity }].
+export function getStored() {
+  return request('/api/stored');
+}
+
+// "Get from server": items is [{ id, quantity }] with server-list ids. The
+// server moves those amounts back to the grocery list (all or nothing) and
+// returns { retrieved: [{ name, quantity }], stored, groceries } (both full lists).
+export function retrieveItems(items) {
+  return request('/api/stored/retrieve', {
+    method: 'POST',
+    body: JSON.stringify({ items }),
+  });
 }

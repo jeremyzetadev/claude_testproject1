@@ -1,28 +1,20 @@
-// The "sent" list: what the client moved off its grocery list with "Send to server".
+// "Send to server": moves amounts from the grocery list to the server list,
+// and keeps a log of every send (the sent log shown at /sent).
 import * as Grocery from '../models/groceryModel.js';
 import * as Sent from '../models/sentModel.js';
+import * as Stored from '../models/storedModel.js';
+import { checkAvailability, addByName, takeFrom } from './transferService.js';
 
-// Moves the requested amounts from the grocery list to the sent list, all or nothing.
+// Moves the requested amounts, all or nothing.
 // requests: [{ id, quantity }], already validated (whole numbers ≥ 1, unique ids).
 // Returns one of:
-//   { missingIds }                      some ids aren't on the list; nothing changed
-//   { tooMuch: [{ id, name, available, requested }] }   asked for more than the list has; nothing changed
+//   { missingIds }                      some ids aren't on the grocery list; nothing changed
+//   { tooMuch: [{ id, name, available, requested }] }   more than the list has; nothing changed
 //   { batch, updated, removedIds }      done: items with some left over are in `updated`
 //                                       (new quantity), fully sent ones are in `removedIds`
 export function sendItems(requests) {
-  const missingIds = requests.map((r) => r.id).filter((id) => !Grocery.findById(id));
-  if (missingIds.length > 0) return { missingIds };
-
-  const tooMuch = requests
-    .map((r) => ({ request: r, item: Grocery.findById(r.id) }))
-    .filter(({ request, item }) => request.quantity > item.quantity)
-    .map(({ request, item }) => ({
-      id: item.id,
-      name: item.name,
-      available: item.quantity,
-      requested: request.quantity,
-    }));
-  if (tooMuch.length > 0) return { tooMuch };
+  const problem = checkAvailability(requests, Grocery.findById);
+  if (problem.missingIds || problem.tooMuch) return problem;
 
   const sentItems = [];
   const updated = [];
@@ -30,19 +22,16 @@ export function sendItems(requests) {
   for (const { id, quantity } of requests) {
     const item = Grocery.findById(id);
     sentItems.push({ id, name: item.name, quantity });
-    const left = item.quantity - quantity;
-    if (left === 0) {
-      Grocery.remove(id);
-      removedIds.push(id);
-    } else {
-      updated.push(Grocery.update(id, { quantity: left }));
-    }
+    addByName(Stored, item.name, quantity);
+    const left = takeFrom(Grocery, item, quantity);
+    if (left) updated.push(left);
+    else removedIds.push(id);
   }
 
   return { batch: Sent.create(sentItems), updated, removedIds };
 }
 
-// Newest batch first.
+// The send log, newest first.
 export function listBatches() {
   return [...Sent.findAll()].reverse();
 }

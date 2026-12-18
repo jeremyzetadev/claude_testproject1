@@ -1,15 +1,18 @@
 import GroceryItem from './GroceryItem.jsx';
 
-// selection: { [id]: quantity to send } for the items picked to send.
+// A list of items that can be picked to move. selection: { [id]: quantity }.
+// verb: "send" (grocery list) or "get" (server list). onDelete is optional.
 export default function GroceryList({
   items,
   selection = {},
+  verb = 'send',
+  emptyText = 'Your list is empty — add something above',
   onToggle,
-  onChangeSendQuantity,
+  onChangeQuantity,
   onDelete,
 }) {
   if (items.length === 0) {
-    return <p className="empty">Your list is empty — add something above</p>;
+    return <p className="empty">{emptyText}</p>;
   }
 
   return (
@@ -19,9 +22,10 @@ export default function GroceryList({
           key={item.id}
           item={item}
           selected={item.id in selection}
-          sendQuantity={selection[item.id]}
+          moveQuantity={selection[item.id]}
+          verb={verb}
           onToggle={onToggle}
-          onChangeSendQuantity={onChangeSendQuantity}
+          onChangeQuantity={onChangeQuantity}
           onDelete={onDelete}
         />
       ))}

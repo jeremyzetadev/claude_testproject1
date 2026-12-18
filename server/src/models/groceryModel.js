@@ -23,6 +23,12 @@ export function findById(id) {
   return groceries.find((item) => item.id === id);
 }
 
+// Names match ignoring case and surrounding spaces ("eggs" is "Eggs").
+export function findByName(name) {
+  const key = name.trim().toLowerCase();
+  return groceries.find((item) => item.name.trim().toLowerCase() === key);
+}
+
 export function update(id, changes) {
   const item = findById(id);
   if (!item) return null;

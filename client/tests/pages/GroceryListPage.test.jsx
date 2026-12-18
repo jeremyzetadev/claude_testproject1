@@ -140,4 +140,23 @@ describe('GroceryListPage', () => {
     expect(api.addGrocery).toHaveBeenCalledWith({ name: 'Apples', quantity: 1 });
     expect(await screen.findByText('Apples')).toBeInTheDocument();
   });
+
+  it('reloads the list after a failed send, so a retry sends what is really there', async () => {
+    const { user } = await setup();
+    api.sendItems.mockRejectedValueOnce(new Error("Can't send 12 Eggs: only 4 on the list"));
+
+    await user.click(within(row('Eggs')).getByRole('checkbox'));
+    api.getGroceries.mockResolvedValue([milk, { ...eggs, quantity: 4 }, bread]); // another tab sent 8
+    await user.click(screen.getByRole('button', { name: 'Send to server' }));
+
+    expect(await screen.findByText("Can't send 12 Eggs: only 4 on the list")).toBeInTheDocument();
+    expect(api.getGroceries).toHaveBeenCalledTimes(2);
+    expect(within(row('Eggs')).getByText('send 4 of 4')).toBeInTheDocument();
+
+    api.sendItems.mockResolvedValue({ batch: {}, updated: [], removedIds: ['e'] });
+    await user.click(screen.getByRole('button', { name: 'Send to server' }));
+    expect(api.sendItems).toHaveBeenLastCalledWith([{ id: 'e', quantity: 4 }]);
+    expect(await screen.findByText('2 items on your list · 3 in total')).toBeInTheDocument();
+    expect(screen.queryByText("Can't send 12 Eggs: only 4 on the list")).not.toBeInTheDocument();
+  });
 });

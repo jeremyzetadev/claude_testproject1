@@ -256,41 +256,13 @@ a {
   cursor: not-allowed;
 }
 
-/* Sent page: what "Send to server" stored on the server */
-.sent-list {
-  margin-top: 16px;
-}
-
-.sent-batch {
-  padding: 10px 14px;
-  margin-top: 12px;
-  border: 1px solid var(--border);
+/* Messages */
+.notice {
+  padding: 8px 12px;
   border-radius: 8px;
-}
-
-.sent-time {
-  margin: 0 0 6px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.sent-batch ul {
-  margin: 0;
-  padding-left: 20px;
-}
-
-.sent-batch li {
-  margin: 4px 0;
-}
-
-.sent-tag {
-  margin-left: 8px;
-  padding: 1px 8px;
-  border-radius: 10px;
   background: #e8f5e9;
-  color: var(--green);
-  font-size: 0.8rem;
+  color: var(--green-dark);
+  font-size: 0.9rem;
 }
 
 /* Summary */

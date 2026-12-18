@@ -26,6 +26,8 @@
       <li><code>DELETE /api/groceries?purchased=true</code></li>
       <li><code>POST /api/sent</code> with <code>{ "items": [{ "id", "quantity" }] }</code> (the website's "Send to server": moves that many off the grocery list)</li>
       <li><code>GET /api/sent</code>: every batch sent that way, newest first</li>
+      <li><code>GET /api/stored</code>: the server list, what the server holds now (one entry per name)</li>
+      <li><code>POST /api/stored/retrieve</code> with <code>{ "items": [{ "id", "quantity" }] }</code> (the website's "Get from server": moves that many back to the grocery list)</li>
     </ul>
     <p>See what the website has sent: <a href="/sent">Sent to server</a></p>
   </main>

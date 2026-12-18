@@ -7,7 +7,7 @@ const items = [
   { id: 'a', name: 'Milk', quantity: 1 },
   { id: 'b', name: 'Eggs', quantity: 12 },
 ];
-const handlers = { onToggle: vi.fn(), onChangeSendQuantity: vi.fn(), onDelete: vi.fn() };
+const handlers = { onToggle: vi.fn(), onChangeQuantity: vi.fn(), onDelete: vi.fn() };
 
 describe('GroceryList', () => {
   it('shows the empty message when there are no items', () => {
@@ -27,5 +27,13 @@ describe('GroceryList', () => {
     expect(within(milk).getByRole('checkbox')).not.toBeChecked();
     expect(within(eggs).getByRole('checkbox')).toBeChecked();
     expect(within(eggs).getByText('send 3 of 12')).toBeInTheDocument();
+  });
+
+  it('shows a custom empty message and passes the verb to its rows', () => {
+    const { unmount } = render(<GroceryList items={[]} emptyText="Nothing here" {...handlers} />);
+    expect(screen.getByText('Nothing here')).toBeInTheDocument();
+    unmount();
+    render(<GroceryList items={items} selection={{ b: 2 }} verb="get" {...handlers} />);
+    expect(screen.getByText('get 2 of 12')).toBeInTheDocument();
   });
 });

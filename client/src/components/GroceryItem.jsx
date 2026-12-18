@@ -1,16 +1,20 @@
 import { playClickSound } from '../utils/sound.js';
 
-// One row of the list. Ticking the checkbox picks the item to send to the
-// server; a picked item shows − / + buttons to choose how many to send
-// (from 1 up to the quantity on the list).
+// One row of a list. Ticking the checkbox picks the item to move ("send" to
+// the server, or "get" back from it); a picked item shows − / + buttons to
+// choose how many (from 1 up to its quantity). The delete button only shows
+// when onDelete is given.
 export default function GroceryItem({
   item,
   selected = false,
-  sendQuantity = item.quantity,
+  moveQuantity = item.quantity,
+  verb = 'send',
   onToggle,
-  onChangeSendQuantity,
+  onChangeQuantity,
   onDelete,
 }) {
+  const Verb = verb[0].toUpperCase() + verb.slice(1);
+
   function handleToggle() {
     playClickSound(!selected); // higher note when picking, lower when unpicking
     onToggle(item);
@@ -27,35 +31,37 @@ export default function GroceryItem({
           <button
             type="button"
             className="btn-step"
-            onClick={() => onChangeSendQuantity(item.id, sendQuantity - 1)}
-            disabled={sendQuantity <= 1}
-            aria-label={`Send fewer ${item.name}`}
+            onClick={() => onChangeQuantity(item.id, moveQuantity - 1)}
+            disabled={moveQuantity <= 1}
+            aria-label={`${Verb} fewer ${item.name}`}
           >
             −
           </button>
           <span className="send-count">
-            send {sendQuantity} of {item.quantity}
+            {verb} {moveQuantity} of {item.quantity}
           </span>
           <button
             type="button"
             className="btn-step"
-            onClick={() => onChangeSendQuantity(item.id, sendQuantity + 1)}
-            disabled={sendQuantity >= item.quantity}
-            aria-label={`Send more ${item.name}`}
+            onClick={() => onChangeQuantity(item.id, moveQuantity + 1)}
+            disabled={moveQuantity >= item.quantity}
+            aria-label={`${Verb} more ${item.name}`}
           >
             +
           </button>
         </span>
       )}
       {!selected && item.quantity > 1 && <span className="item-qty">×{item.quantity}</span>}
-      <button
-        type="button"
-        className="btn-delete"
-        onClick={() => onDelete(item.id)}
-        aria-label={`Delete ${item.name}`}
-      >
-        ×
-      </button>
+      {onDelete && (
+        <button
+          type="button"
+          className="btn-delete"
+          onClick={() => onDelete(item.id)}
+          aria-label={`Delete ${item.name}`}
+        >
+          ×
+        </button>
+      )}
     </li>
   );
 }

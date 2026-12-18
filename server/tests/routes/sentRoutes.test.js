@@ -42,6 +42,14 @@ describe('POST /api/sent (Send to server)', () => {
 
     const sent = (await request(app).get('/api/sent')).body;
     expect(sent[0].id).toBe(res.body.batch.id);
+
+    const stored = (await request(app).get('/api/stored')).body;
+    expect(stored).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'Eggs', quantity: 5 }),
+        expect.objectContaining({ name: 'Milk', quantity: 1 }),
+      ])
+    );
   });
 
   it('lists batches newest first', async () => {
